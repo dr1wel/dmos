@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DMos - analogy MOS</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <style>
+        :root {
+            --tg-bg-color: #ffffff;
+            --tg-secondary-bg: #f6f6f6;
+            --tg-text-color: #222222;
+            --tg-hint-color: #999999;
+            --tg-link-color: #2481cc;
+            --tg-button-color: #40a7e3;
+            --tg-border-color: #e3e3e3;
+            --tg-card-bg: #ffffff;
+            --tg-header-bg: #f6f6f6;
+            --tg-active-day: #e3f2fd;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--tg-bg-color);
+            color: var(--tg-text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.4;
+            font-size: 16px;
+        }
+
+        header {
+            background-color: var(--tg-header-bg);
+            padding: 16px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 18px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--tg-border-color);
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 0 12px;
+            margin-bottom: 70px;
+        }
+
+        .date-container {
+            padding: 16px;
+            background-color: var(--tg-secondary-bg);
+            border-radius: 12px;
+            margin: 16px 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .dayofweekly {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+        }
+
+        .dayofweekly a {
+            flex: 1;
+            text-align: center;
+            padding: 8px 4px;
+            text-decoration: none;
+            color: var(--tg-hint-color);
+            font-size: 14px;
+            border-radius: 8px;
+            margin: 0 2px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .dayofweekly a.active {
+            background-color: var(--tg-button-color);
+            color: white;
+            font-weight: 500;
+        }
+
+        .dayofweekly a.today {
+            background-color: var(--tg-active-day);
+            color: var(--tg-link-color);
+            font-weight: 500;
+        }
+
+        .schedule-container {
+            margin-top: 20px;
+        }
+
+        .lesson-card {
+            background-color: var(--tg-card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--tg-border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .lesson-info {
+            flex: 1;
+        }
+
+        .lesson-time {
+            width: 90px;
+            text-align: right;
+            font-size: 14px;
+            color: var(--tg-hint-color);
+        }
+
+        .lesson-number {
+            font-weight: 600;
+            color: var(--tg-link-color);
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .lesson-name {
+            font-weight: 500;
+            margin-bottom: 6px;
+            font-size: 17px;
+        }
+
+        .lesson-room {
+            color: var(--tg-hint-color);
+            font-size: 15px;
+        }
+
+        .no-lessons {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--tg-hint-color);
+        }
+
+        footer {
+            background-color: var(--tg-header-bg);
+            padding: 16px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--tg-hint-color);
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            border-top: 1px solid var(--tg-border-color);
+        }
+
+        footer a {
+            color: var(--tg-link-color);
+            text-decoration: none;
+        }
+
+        .current-date {
+            text-align: center;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+
+        .day-selector {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: 500;
+            font-size: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: var(--tg-hint-color);
+        }
+
+        .error {
+            text-align: center;
+            padding: 20px;
+            color: #e53935;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="date-container">
+            <div class="current-date" id="current-date">Загрузка...</div>
+            <div class="dayofweekly" id="days-container">
+                <!-- Days will be populated by JavaScript -->
+            </div>
+            <div class="day-selector">
+                Выберите день недели
+            </div>
+        </div>
+
+        <div class="schedule-container" id="schedule-container">
+            <div class="loading">Загрузка расписания...</div>
+        </div>
+    </div>
+
+    <footer>
+        by <a href="https://t.me/dr1wel">@dr1wel</a>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Days of the week in Russian
+            const daysOfWeek = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+            const fullDays = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
+            
+            // Get current date and day of week
+            const today = new Date();
+            const currentDay = today.getDay(); // 0 - Sunday, 1 - Monday, etc.
+            const adjustedDay = currentDay === 0 ? 6 : currentDay - 1; // Adjust to 0-6 where 0 is Monday
+            
+            // Update current date display
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('current-date').textContent = today.toLocaleDateString('ru-RU', options);
+            
+            // Create day buttons
+            const daysContainer = document.getElementById('days-container');
+            daysOfWeek.forEach((day, index) => {
+                const dayElement = document.createElement('a');
+                dayElement.textContent = day;
+                dayElement.setAttribute('data-day', index);
+                
+                // Mark today
+                if (index === adjustedDay) {
+                    dayElement.classList.add('today');
+                }
+                
+                // Add click event
+                dayElement.addEventListener('click', function() {
+                    // Remove active class from all days
+                    document.querySelectorAll('.dayofweekly a').forEach(a => {
+                        a.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked day
+                    this.classList.add('active');
+                    
+                    // Load schedule for selected day
+                    loadSchedule(index);
+                });
+                
+                daysContainer.appendChild(dayElement);
+            });
+            
+            // Load schedule and bell schedule
+            let scheduleData = null;
+            let bellSchedule = null;
+            
+            // Function to load JSON data (simulated for this example)
+            function loadJSON(url, callback) {
+                // In a real implementation, this would fetch from the actual file
+                // For this example, we'll use simulated data
+                
+                if (url === 'schedule.json') {
+                    const simulatedData = {
+                        "schedule": [
+                            {
+                                "day": "понедельник",
+                                "lessons": [
+                                    {"number": 1, "name": "Разговоры о важном", "room": "3.6"},
+                                    {"number": 2, "name": "Алгебра", "room": "3.6"},
+                                    {"number": 3, "name": "Мат. Практикум", "room": "3.6"},
+                                    {"number": 4, "name": "ОБЖЗ", "room": "3.6"},
+                                    {"number": 5, "name": "Литература", "room": "3.19"},
+                                    {"number": 6, "name": "История", "room": "3.13"},
+                                    {"number": 7, "name": "Труд", "room": "1.23 / 4.17"}
+                                ]
+                            },
+                            {
+                                "day": "вторник",
+                                "lessons": [
+                                    {"number": 1, "name": "---", "room": "---"},
+                                    {"number": 2, "name": "Геометрия", "room": "3.6"},
+                                    {"number": 3, "name": "Литература", "room": "3.19"},
+                                    {"number": 4, "name": "География", "room": "4.9"},
+                                    {"number": 5, "name": "Физ-ра", "room": "спортзал"},
+                                    {"number": 6, "name": "Физика", "room": "4.15"},
+                                    {"number": 7, "name": "Информатика", "room": "4.17 / 1.23"},
+                                    {"number": 8, "name": "Физика", "room": "4.15"}
+                                ]
+                            }
+                        ]
+                    };
+                    callback(simulatedData);
+                } else if (url === 'bell_schedule.json') {
+                    const simulatedData = {
+                        "bell_schedule": [
+                            {"lesson_number": 1, "start_time": "8:30", "end_time": "9:10"},
+                            {"lesson_number": 2, "start_time": "9:30", "end_time": "10:10"},
+                            {"lesson_number": 3, "start_time": "10:30", "end_time": "11:10"},
+                            {"lesson_number": 4, "start_time": "11:30", "end_time": "12:10"},
+                            {"lesson_number": 5, "start_time": "12:30", "end_time": "13:10"},
+                            {"lesson_number": 6, "start_time": "13:30", "end_time": "14:10"},
+                            {"lesson_number": 7, "start_time": "14:30", "end_time": "15:10"},
+                            {"lesson_number": 8, "start_time": "15:30", "end_time": "16:10"},
+                            {"lesson_number": 9, "start_time": "16:30", "end_time": "17:10"}
+                        ]
+                    };
+                    callback(simulatedData);
+                }
+            }
+            
+            // Load both schedule files
+            Promise.all([
+                new Promise(resolve => loadJSON('schedule.json', resolve)),
+                new Promise(resolve => loadJSON('bell_schedule.json', resolve))
+            ]).then(([schedule, bells]) => {
+                scheduleData = schedule;
+                bellSchedule = bells;
+                
+                // Auto-load today's schedule if it's a weekday
+                if (adjustedDay < 5) {
+                    loadSchedule(adjustedDay);
+                    
+                    // Set today as active
+                    document.querySelectorAll('.dayofweekly a')[adjustedDay].classList.add('active');
+                } else {
+                    // It's weekend
+                    const scheduleContainer = document.getElementById('schedule-container');
+                    scheduleContainer.innerHTML = `
+                        <div class="no-lessons">
+                            <p>Сегодня выходной!</p>
+                            <p>Выберите день недели для просмотра расписания</p>
+                        </div>
+                    `;
+                }
+            }).catch(error => {
+                document.getElementById('schedule-container').innerHTML = `
+                    <div class="error">
+                        Ошибка загрузки расписания: ${error.message}
+                    </div>
+                `;
+            });
+            
+            // Function to load schedule for a specific day
+            function loadSchedule(dayIndex) {
+                if (!scheduleData || !bellSchedule) return;
+                
+                const scheduleContainer = document.getElementById('schedule-container');
+                const dayName = fullDays[dayIndex];
+                
+                // Find schedule for the selected day
+                const daySchedule = scheduleData.schedule.find(item => 
+                    item.day.toLowerCase() === dayName.toLowerCase()
+                );
+                
+                if (!daySchedule) {
+                    scheduleContainer.innerHTML = `
+                        <div class="no-lessons">
+                            На ${dayName} расписания нет
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Generate schedule HTML
+                let scheduleHTML = '';
+                
+                daySchedule.lessons.forEach(lesson => {
+                    // Find bell times for this lesson
+                    const bell = bellSchedule.bell_schedule.find(b => 
+                        b.lesson_number === lesson.number
+                    );
+                    
+                    const timeHTML = bell ? 
+                        `<div class="lesson-time">${bell.start_time} - ${bell.end_time}</div>` : 
+                        '<div class="lesson-time">-</div>';
+                    
+                    scheduleHTML += `
+                        <div class="lesson-card">
+                            <div class="lesson-info">
+                                <div class="lesson-number">Урок ${lesson.number}</div>
+                                <div class="lesson-name">${lesson.name}</div>
+                                <div class="lesson-room">${lesson.room}</div>
+                            </div>
+                            ${timeHTML}
+                        </div>
+                    `;
+                });
+                
+                scheduleContainer.innerHTML = scheduleHTML;
+            }
+        });
+    </script>
+</body>
+</html>
